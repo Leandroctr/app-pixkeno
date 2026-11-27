@@ -1355,3 +1355,22 @@ o warning preexistente de `formatDimension`), M-7 13/13, CETEC 8/8, auth/MFA
 16/16, upload 22/22, push 8/8 + 7/7, PWA 15/15, schema 8/8, CI policy 15/15 e
 git diff check. O npm audit encontrou zero vulnerabilidades, incluindo zero
 HIGH e zero CRITICAL.
+
+## 22. Adequação local do Pix Keno para o Fluxo B
+
+O baseline oficial `f41b86950dd635af748f1782da4b31c10d8fa9f0` usa worker v2, Splash HTML legado e configuração OneSignal de escopo raiz. A Central e o fallback público responderam 404. A origem do Pix Keno respondeu HTTP 200 e a configuração do tenant indicava notificações habilitadas. O destino comercial respondeu HTTP 520.
+
+O port local reaproveita a Central, o launcher, o Clube VIP, o worker v3 e a correção de primeiro acesso offline do [Prêmios ao Vivo](https://github.com/Leandroctr/app-premiosaovivo/tree/32e84ce755f6a2c2cf595c56c388c20dacba7d96). A comparação confirmou a mesma lógica homologada no Oba Prêmios para os componentes compartilhados de instalação e notificações. O port preserva o tenant, App ID, inscrições, URL histórica do OneSignal e as configurações vigentes.
+
+- **M-2:** cinco headers preservados. A exceção JSONP usa o App ID configurado e se restringe ao documento navegável da raiz. Central, fallback, admin, RSC e prefetch seguem a CSP original.
+- **B-5:** migração v2 → v3 sem descarte do último fallback válido. O worker mantém network-first, raiz `private, no-store`, filtros de cache e exclusões de admin, API e requisições com credenciais. O Splash offline usa a URL exata do PNG em cache.
+- **C-2:** Splash nativo sem executar o HTML legado. Os dados históricos permanecem disponíveis.
+- **M-5:** o audit do baseline indicou 12 vulnerabilidades no total e 3 em produção. A adequação usa o lockfile homologado, com Next.js 16.4.6 e Sharp 0.35.5.
+
+Os 23 apontamentos CETEC e R-1 permanecem vigentes. O escopo não inclui schema, grants, MFA, RLS ou gestão global. O domínio de landing informado, `apkpixkeno.online`, apresentou `serverHold` e `NXDOMAIN`. A publicação depende do aceite visual, da disponibilidade da Central e do destino público e da regularização do domínio. A homologação física e a revalidação formal de M-2, B-5 e C-2 são etapas distintas.
+
+O verify local passou com build, typecheck e 151 testes. O lint manteve um aviso preexistente de função sem uso. O npm audit completo e de produção retornou zero vulnerabilidades, e a política de auditoria da CI passou. No Chromium, a migração v2 → v3 preservou o cache anterior. Em perfil novo, a única visita online foi à Central. O primeiro acesso offline serviu o Splash com 11 recursos CSS/JS preparados e o ícone premium de 512 px. Ao reconectar, o launcher consultou as configurações e navegou uma vez ao destino simulado.
+
+Os testes de navegador exercitaram Android, iPhone, standalone, o Clube VIP habilitado e desabilitado, sincronização simulada com sucesso e falha e os dois escopos de workers. O SDK, os pedidos de inscrição e o destino usaram fixtures locais. Não houve disparo real.
+
+Na preparação da publicação em 27/11/2026, o destino comercial retornou HTTP 520 da Cloudflare. O PWA segue na branch `feat/pixkeno-white-label-v21`, com deploy automático desabilitado para essa branch. A integração e a validação pública aguardam a recuperação do destino. O RDAP da Radix já retornou o domínio da landing sem `serverHold`, mas a resolução DNS pública ainda retornou `NXDOMAIN`.
