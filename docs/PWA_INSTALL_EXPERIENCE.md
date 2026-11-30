@@ -1,5 +1,13 @@
 # PWA_INSTALL_EXPERIENCE.md
 
+## Adequação local do Pix Keno — White Label V2.1
+
+A Central `/instalar` usa a marca, cores e ícones do próprio tenant. Os fluxos de Android e iPhone incluem instruções alternativas, detecção standalone e retorno ao launcher por navegação de documento. No launcher, o Splash nativo preserva suporte, redução de movimento e navegação única. O Clube VIP segue a configuração vigente e coordena o pedido de permissão e a sincronização com o temporizador.
+
+O worker v3 valida e prepara CSS, JavaScript de mesma origem e o ícone de 512 px antes de substituir o último HTML offline válido. Após visitar apenas a Central, o primeiro acesso offline usa a URL exata do PNG em cache, sem o parâmetro `?dpl` aplicado às imagens online. Ao reconectar, o launcher consulta as configurações e navega uma vez. [Referência homologada do Prêmios ao Vivo](https://github.com/Leandroctr/app-premiosaovivo/pull/5)
+
+O worker do PWA usa `/` e o OneSignal usa `/onesignal/`, com o App ID próprio e a URL histórica `/OneSignalSDKWorker.js` preservados. Os PNGs aprovados de 192, 512 e 32 px substituem os URLs históricos observados na apresentação. Novos URLs configurados pelo painel mantêm a precedência. A variante de 512 px usa `purpose: any`, pois a moldura dourada fica parcialmente fora da área segura maskable.
+
 # PWA Install Experience
 
 **Projeto:** app-big-pwa  
