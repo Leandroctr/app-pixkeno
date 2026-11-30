@@ -1,6 +1,7 @@
-const CACHE_PREFIX = "app-big-";
-const CACHE_NAME = CACHE_PREFIX + "v3";
-const LEGACY_CACHE_NAME = CACHE_PREFIX + "v2";
+// The older worker prunes app-big-* during activation, including after rollback.
+const CACHE_NAME = "pix-keno-offline-v4";
+const PREVIOUS_CACHE_NAME = "app-big-v3";
+const LEGACY_CACHE_NAME = "app-big-v2";
 const OFFLINE_FALLBACK_URL = "/pwa-offline";
 const MANIFEST_URL = "/manifest.webmanifest";
 const SPLASH_ICON_URL = "/icons/pix-keno-icon-512.png";
@@ -182,7 +183,8 @@ async function installOfflineCache() {
     refreshOfflineFallback(),
     precachePublicResource(MANIFEST_URL, "application/manifest+json").catch(() => false),
   ]);
-  if (!updated && !(await getOfflineFallback())) {
+  // Keep the active worker and its snapshot if replacement preparation fails.
+  if (!updated && (self.registration.active || !(await getOfflineFallback()))) {
     throw new Error("No valid public offline document");
   }
   await self.skipWaiting();
@@ -215,9 +217,12 @@ async function cacheFirstStaticAsset(request) {
     return cachedResponse;
   }
 
-  const legacy = await caches.match(request, { cacheName: LEGACY_CACHE_NAME });
-  if (legacy && isSafeToCache(legacy)) {
-    return legacy;
+  // Pages from earlier builds may still request their versioned chunks.
+  for (const cacheName of [PREVIOUS_CACHE_NAME, LEGACY_CACHE_NAME]) {
+    const previous = await caches.match(request, { cacheName });
+    if (previous && isSafeToCache(previous)) {
+      return previous;
+    }
   }
 
   const networkResponse = await fetch(request, { credentials: "omit" });
@@ -233,16 +238,7 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          // Keep the migration source and its versioned assets during v3.
-          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME && key !== LEGACY_CACHE_NAME)
-          .map((key) => caches.delete(key)),
-      ),
-    ).then(() => self.clients.claim()),
-  );
+  event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener("fetch", (event) => {

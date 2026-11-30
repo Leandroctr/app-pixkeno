@@ -167,8 +167,16 @@ test("the splash uses the original transparent logo and its exact offline cache 
   assert.deepEqual([logo.format, logo.width, logo.height, logo.hasAlpha], ["png", 800, 800, true]);
   assert.ok(readFileSync("public/pwa/pix-keno-splash-logo.png").length <= 500 * 1024);
   assert.match(splashSource, /if \(offline \|\| !configured/);
-  assert.match(splashSource, /overrideSrc=\{source === splashLogoUrl \? splashLogoUrl : undefined\}/);
+  assert.match(splashSource, /overrideSrc=\{source === splashLogoUrl \|\| isContingency \? source : undefined\}/);
   assert.match(serviceWorkerSource, /const SPLASH_LOGO_URL = "\/pwa\/pix-keno-splash-logo\.png"/);
+});
+
+test("a failed premium logo falls back to the exact icon URL accepted by the old worker", () => {
+  assert.equal(fallbackIcons.icon512, "/icons/pix-keno-icon-512.png");
+  assert.match(splashSource, /const isContingency = source === fallbackIcons\.icon512/);
+  assert.match(splashSource, /const nextSource = source === splashLogoUrl \? fallbackIcons\.icon512 : splashLogoUrl/);
+  assert.match(splashSource, /onError=\{isContingency \? undefined/);
+  assert.match(splashSource, /setSource\(\(current\) => current === source \? nextSource : current\)/);
 });
 
 test("the approved brand icons replace legacy assets and later panel uploads take precedence", () => {
@@ -321,8 +329,9 @@ test("manifest, service worker and OneSignal integration invariants remain intac
   assert.match(manifestSource, /start_url: "\/"/);
   assert.match(manifestSource, /display: "standalone"/);
   assert.match(manifestSource, /src: icon512Src,\s*sizes: "512x512",\s*type: getMimeType\(icon512Src\),\s*purpose: "any"/);
-  assert.match(serviceWorkerSource, /const CACHE_NAME = CACHE_PREFIX \+ "v3"/);
-  assert.match(serviceWorkerSource, /const LEGACY_CACHE_NAME = CACHE_PREFIX \+ "v2"/);
+  assert.match(serviceWorkerSource, /const CACHE_NAME = "pix-keno-offline-v4"/);
+  assert.match(serviceWorkerSource, /const PREVIOUS_CACHE_NAME = "app-big-v3"/);
+  assert.match(serviceWorkerSource, /const LEGACY_CACHE_NAME = "app-big-v2"/);
   assert.match(serviceWorkerSource, /const OFFLINE_FALLBACK_URL = "\/pwa-offline"/);
   assert.match(serviceWorkerSource, /const MANIFEST_URL = "\/manifest\.webmanifest"/);
 });
