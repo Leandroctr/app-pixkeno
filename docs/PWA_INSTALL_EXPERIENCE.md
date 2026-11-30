@@ -236,3 +236,14 @@ Registrar futuramente:
 9. Ativar para um cliente teste.
 10. Só depois ativar em produção.
 
+## V2.2 — Splash piloto Pix Keno
+
+O Splash usa a marca transparente e a composição nativa compartilhada pela abertura e pela prévia administrativa. O painel continua aceitando as configurações existentes. O HTML legado fica inerte e seus registros permanecem disponíveis. O logo de contingência é uma derivação proporcional de 800 × 800 px do original da landing. O logo atual que reutiliza o ícone de 512 px dá lugar a essa derivação no Splash. Um logo apropriado configurado posteriormente no painel tem precedência online.
+
+A abertura aguarda uma configuração atual e um destino HTTPS válido. Cada reconexão invalida os dados da conexão anterior. O campo redirectDelayMs passou a definir o tempo de exibição do convite VIP, com janela efetiva de 4 a 20 segundos. O valor público observado de 8000 ms permanece intacto. A espera do SDK é limitada a 1,2 s antes da oferta. A janela do convite só corre enquanto a oferta estiver visível. Quem já se inscreveu, negou, dispensou ou está com notificações desabilitadas segue assim que o fluxo permite.
+
+A ativação por clique aguarda até 45 s pela decisão nativa e até mais 8 s pelo ID ativo e pela confirmação da API. Um evento do SDK, isoladamente, não conclui a abertura nem confirma a inscrição. Se a tentativa não confirmar, a contingência oferece Abrir agora e a abertura automática pode prosseguir após 3 s. Um erro de configuração oferece Tentar novamente. A animação CSS independe da navegação.
+
+O worker principal v3 continua com os mesmos escopos, filtros e CSP. A logo local entra na preparação validada de /pwa-offline e usa a mesma URL exata quando offline. O cache mantém o último fallback válido se faltarem recursos do novo build. A atualização chega pelo ciclo normal do worker. O manifest, o ícone de instalação e o worker OneSignal permanecem com as referências existentes.
+
+Em caso de regressão após uma futura publicação, selecionar o deployment elegível do Pix Keno no SHA oficial 16ed40d56d4d100ae35d2aecb041423e7181ff0e. Conferir configuração de identidade e domínio, preservar inscrições e medir a reversão no mesmo perfil online e offline. Antes da homologação física, usar os ensaios locais como evidência técnica preliminar.

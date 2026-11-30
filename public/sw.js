@@ -4,6 +4,7 @@ const LEGACY_CACHE_NAME = CACHE_PREFIX + "v2";
 const OFFLINE_FALLBACK_URL = "/pwa-offline";
 const MANIFEST_URL = "/manifest.webmanifest";
 const SPLASH_ICON_URL = "/icons/pix-keno-icon-512.png";
+const SPLASH_LOGO_URL = "/pwa/pix-keno-splash-logo.png";
 // The fallback can be served on any public navigation. Keep this equal to the CETEC baseline.
 const OFFLINE_CSP = [
   "default-src 'self'",
@@ -49,6 +50,7 @@ function isNavigationRequest(request) {
 function isStaticAssetRequest(url) {
   return url.pathname === MANIFEST_URL ||
     url.pathname === SPLASH_ICON_URL ||
+    url.pathname === SPLASH_LOGO_URL ||
     url.pathname.startsWith("/_next/static/");
 }
 
@@ -149,6 +151,7 @@ async function prepareOfflineFallback() {
     return false;
   }
   assets.set(SPLASH_ICON_URL, "image/png");
+  assets.set(SPLASH_LOGO_URL, "image/png");
   const ready = await Promise.all([...assets].map(([path, type]) =>
     caches.match(path, { cacheName: CACHE_NAME })
       .then((cached) => isPublicResource(cached, path, type) || precachePublicResource(path, type))

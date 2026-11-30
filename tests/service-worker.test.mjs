@@ -10,6 +10,7 @@ const LEGACY = "app-big-v2";
 const FALLBACK = "/pwa-offline";
 const MANIFEST = "/manifest.webmanifest";
 const SPLASH_ICON = "/icons/pix-keno-icon-512.png";
+const SPLASH_LOGO = "/pwa/pix-keno-splash-logo.png";
 const FALLBACK_CSS = "/_next/static/immutable/chunks/fallback.css";
 const FALLBACK_JS = "/_next/static/immutable/chunks/fallback.js?dpl=dpl_fixture";
 const JSONP_CSP = contentSecurityPolicy + "; script-src-elem 'self' https://api.onesignal.com/sync/123e4567-e89b-42d3-a456-426614174000/web";
@@ -55,6 +56,7 @@ function publicResource(url, text) {
     [FALLBACK_CSS]: "text/css",
     [FALLBACK_JS]: "application/javascript",
     [SPLASH_ICON]: "image/png",
+    [SPLASH_LOGO]: "image/png",
     [MANIFEST]: "application/manifest+json",
   };
   assert.ok(types[path], "Unexpected fetch " + path);
@@ -342,7 +344,7 @@ test("install validates precache and refuses to activate without a valid fallbac
   assert.equal(worker.calls.skipWaiting, 0);
 });
 
-test("fresh install prepares the fallback CSS, JS and icon before allowing first navigation offline", async () => {
+test("fresh install prepares fallback CSS, JS, icon and transparent logo before first navigation offline", async () => {
   let online = true;
   let releaseStyle;
   let requestStyle;
@@ -385,6 +387,10 @@ test("fresh install prepares the fallback CSS, JS and icon before allowing first
   assert.equal(offlineIcon.headers.get("Content-Type"), "image/png");
   assert.equal(await offlineIcon.text(), "precache");
 
+  const offlineLogo = await worker.dispatchFetch(requestFor(SPLASH_LOGO, { destination: "image" })).response;
+  assert.equal(offlineLogo.headers.get("Content-Type"), "image/png");
+  assert.equal(await offlineLogo.text(), "precache");
+
   const registerSource = readFileSync("components/service-worker-register.tsx", "utf8");
   const layoutSource = readFileSync("app/layout.tsx", "utf8");
   assert.match(registerSource, /process\.env\.NODE_ENV === "production"/);
@@ -392,8 +398,9 @@ test("fresh install prepares the fallback CSS, JS and icon before allowing first
   assert.match(layoutSource, /<ServiceWorkerRegister\s*\/>/);
 });
 
-for (const [name, rejected] of [
+for (const [name, rejected, rejectedPath = FALLBACK_CSS] of [
   ["unavailable asset", () => { throw new TypeError("offline"); }],
+  ["unavailable transparent splash logo", () => { throw new TypeError("offline"); }, SPLASH_LOGO],
   ["untrusted cache policy", () => responseFor(FALLBACK_CSS, "private CSS", {
     headers: { "Content-Type": "text/css", "Cache-Control": "private" },
   })],
@@ -403,7 +410,7 @@ for (const [name, rejected] of [
   test(name + " prevents replacing the previous offline document or activating a fresh worker", async () => {
     const useFetch = async (request) => {
       if (typeof request !== "string") return responseFor("/", "online");
-      if (request === ORIGIN + FALLBACK_CSS) return rejected();
+      if (request === ORIGIN + rejectedPath) return rejected();
       return publicResource(request, "new");
     };
     const fresh = loadServiceWorker(useFetch);
