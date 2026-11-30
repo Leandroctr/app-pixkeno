@@ -5,7 +5,8 @@ import vm from "node:vm";
 import { contentSecurityPolicy } from "../next.config.ts";
 
 const ORIGIN = "https://pwa.test";
-const CACHE = "app-big-v3";
+const CACHE = "pix-keno-offline-v4";
+const PREVIOUS = "app-big-v3";
 const LEGACY = "app-big-v2";
 const FALLBACK = "/pwa-offline";
 const MANIFEST = "/manifest.webmanifest";
@@ -110,11 +111,12 @@ class MemoryCacheStorage {
   }
 }
 
-function loadServiceWorker(fetchImpl) {
+function loadServiceWorker(fetchImpl, { active = null } = {}) {
   const listeners = new Map();
   const cacheStorage = new MemoryCacheStorage();
   const calls = { claim: 0, skipWaiting: 0 };
   const self = {
+    registration: { active },
     addEventListener(type, listener) {
       listeners.set(type, listener);
     },
@@ -210,11 +212,11 @@ for (const path of ["/", "/instalar", "/other-public-page"]) {
   });
 }
 
-test("migration preserves the v2 fallback and its versioned assets until a v3 document is ready", async () => {
+test("migration preserves the v2 fallback and its versioned assets until a v4 document is ready", async () => {
   let offline = true;
   const worker = loadServiceWorker(async (request) => {
     if (offline) throw new TypeError("offline");
-    return typeof request === "string" ? publicResource(request, "v3") : responseFor("/", "online");
+    return typeof request === "string" ? publicResource(request, "v4") : responseFor("/", "online");
   });
   const chunk = "/_next/static/chunks/app.js";
   await seed(worker, LEGACY, "/", responseFor("/", "v2"));
@@ -227,7 +229,7 @@ test("migration preserves the v2 fallback and its versioned assets until a v3 do
   await worker.dispatchLifecycle("activate");
   assert.equal(worker.calls.skipWaiting, 1);
   assert.equal(worker.calls.claim, 1);
-  assert.deepEqual((await worker.cacheStorage.keys()).sort(), ["OneSignal", LEGACY, "other-app-v1"]);
+  assert.deepEqual((await worker.cacheStorage.keys()).sort(), ["OneSignal", "app-big-v0", "app-big-v1", LEGACY, "other-app-v1"]);
   const reopen = worker.dispatchFetch(requestFor("/instalar", { mode: "navigate" }));
   assert.equal(await (await reopen.response).text(), "v2");
   const script = worker.dispatchFetch(requestFor(chunk, { destination: "script" }));
@@ -239,8 +241,36 @@ test("migration preserves the v2 fallback and its versioned assets until a v3 do
   await recovery.pending;
   offline = true;
   const updated = worker.dispatchFetch(requestFor("/", { mode: "navigate" }));
-  assert.equal(await (await updated.response).text(), fallbackDocument("v3"));
+  assert.equal(await (await updated.response).text(), fallbackDocument("v4"));
   assert.ok(await worker.cacheStorage.match("/", { cacheName: LEGACY }));
+});
+
+test("a v4 install retains the active v3 snapshot if any new dependency fails", async () => {
+  const worker = loadServiceWorker(async (request) => {
+    if (request === ORIGIN + SPLASH_LOGO) throw new TypeError("offline");
+    return publicResource(request, "v4");
+  }, { active: {} });
+  await seed(worker, PREVIOUS, FALLBACK, responseFor(FALLBACK, "active v3 document"));
+  await seed(worker, LEGACY, "/", responseFor("/", "v2"));
+
+  await assert.rejects(worker.dispatchLifecycle("install"), /No valid public offline document/);
+  assert.equal(worker.calls.skipWaiting, 0);
+  assert.equal(await worker.cacheStorage.match(FALLBACK, { cacheName: CACHE }), undefined);
+  assert.equal(await (await worker.cacheStorage.match(FALLBACK, { cacheName: PREVIOUS })).text(), "active v3 document");
+});
+
+test("v4 prepares its own snapshot and preserves cached chunks for earlier open pages", async () => {
+  const worker = loadServiceWorker(async (request) => publicResource(request, "v4"), { active: {} });
+  const oldChunk = "/_next/static/chunks/previous-build.js";
+  await seed(worker, PREVIOUS, FALLBACK, responseFor(FALLBACK, "v3 document"));
+  await seed(worker, PREVIOUS, oldChunk, responseFor(oldChunk, "previous chunk"));
+
+  await worker.dispatchLifecycle("install");
+  await worker.dispatchLifecycle("activate");
+  assert.equal(await (await worker.cacheStorage.match(FALLBACK, { cacheName: CACHE })).text(), fallbackDocument("v4"));
+  assert.equal(await (await worker.cacheStorage.match(FALLBACK, { cacheName: PREVIOUS })).text(), "v3 document");
+  const { response } = worker.dispatchFetch(requestFor(oldChunk, { destination: "script" }));
+  assert.equal(await (await response).text(), "previous chunk");
 });
 
 test("versioned static assets preserve cache-first behavior", async () => {

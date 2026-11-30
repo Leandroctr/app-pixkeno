@@ -247,3 +247,11 @@ A ativação por clique aguarda até 45 s pela decisão nativa e até mais 8 s p
 O worker principal v3 continua com os mesmos escopos, filtros e CSP. A logo local entra na preparação validada de /pwa-offline e usa a mesma URL exata quando offline. O cache mantém o último fallback válido se faltarem recursos do novo build. A atualização chega pelo ciclo normal do worker. O manifest, o ícone de instalação e o worker OneSignal permanecem com as referências existentes.
 
 Em caso de regressão após uma futura publicação, selecionar o deployment elegível do Pix Keno no SHA oficial 16ed40d56d4d100ae35d2aecb041423e7181ff0e. Conferir configuração de identidade e domínio, preservar inscrições e medir a reversão no mesmo perfil online e offline. Antes da homologação física, usar os ensaios locais como evidência técnica preliminar.
+
+### V2.2 — Etapa 2.1 — Transição offline do Pix Keno
+
+Durante a transição, o worker anterior pode receber e guardar o HTML novo enquanto ainda controla o navegador. O Splash tenta a URL exata do logotipo premium. Se a imagem falhar, usa a URL exata do ícone local de 512 px, que já faz parte da preparação offline anterior. Um logotipo administrativo válido continua com precedência online.
+
+O novo worker prepara o HTML e suas dependências em `pix-keno-offline-v4`. O cache fica fora do prefixo que o worker anterior limpa ao ativar. Os caches anteriores permanecem disponíveis para documentos abertos e para rollback. Se um recurso essencial falhar durante uma atualização, a instalação do novo worker é interrompida e o controlador atual permanece ativo. A preparação mantém as mesmas validações de URL, conteúdo, CSP e política de cache.
+
+O teste de transição mantém deliberadamente o worker anterior no controle enquanto seu cache recebe o HTML novo e simula a perda da conexão antes da troca. Depois verifica a instalação incompleta, a ativação do novo worker, o perfil novo, a recuperação de um cache misto e a reversão, sempre sem limpar o perfil.

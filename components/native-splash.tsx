@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import type { AppSettings } from "@/lib/app-settings";
+import { fallbackIcons } from "@/lib/pwa-icon-assets";
 import styles from "./native-splash.module.css";
 
 export const splashLogoUrl = "/pwa/pix-keno-splash-logo.png";
@@ -41,8 +42,9 @@ function safeColor(value: string, fallback: string) {
 }
 
 function SplashMark({ logo, appName }: { logo: string; appName: string }) {
-  const [failed, setFailed] = useState(false);
-  const source = failed ? splashLogoUrl : logo;
+  const [source, setSource] = useState(logo);
+  const isContingency = source === fallbackIcons.icon512;
+  const nextSource = source === splashLogoUrl ? fallbackIcons.icon512 : splashLogoUrl;
   return (
     <div className={styles.mark}>
       <Image
@@ -51,8 +53,11 @@ function SplashMark({ logo, appName }: { logo: string; appName: string }) {
         height={800}
         width={800}
         loading="eager"
-        onError={source === splashLogoUrl ? undefined : () => setFailed(true)}
-        overrideSrc={source === splashLogoUrl ? splashLogoUrl : undefined}
+        onError={isContingency ? undefined : () => {
+          setSource((current) => current === source ? nextSource : current);
+        }}
+        // Keep the exact cache key under both old and new workers.
+        overrideSrc={source === splashLogoUrl || isContingency ? source : undefined}
         src={source}
         unoptimized
       />
