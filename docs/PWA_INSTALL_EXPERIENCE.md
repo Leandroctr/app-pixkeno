@@ -255,3 +255,7 @@ Durante a transição, o worker anterior pode receber e guardar o HTML novo enqu
 O novo worker prepara o HTML e suas dependências em `pix-keno-offline-v4`. O cache fica fora do prefixo que o worker anterior limpa ao ativar. Os caches anteriores permanecem disponíveis para documentos abertos e para rollback. Se um recurso essencial falhar durante uma atualização, a instalação do novo worker é interrompida e o controlador atual permanece ativo. A preparação mantém as mesmas validações de URL, conteúdo, CSP e política de cache.
 
 O teste de transição mantém deliberadamente o worker anterior no controle enquanto seu cache recebe o HTML novo e simula a perda da conexão antes da troca. Depois verifica a instalação incompleta, a ativação do novo worker, o perfil novo, a recuperação de um cache misto e a reversão, sempre sem limpar o perfil.
+
+## White Label V2.3
+
+A candidata usa a arquitetura integrada da base df31c62b0351015f5f4855b4ef921475df908a81. A identidade visual é separada dos settings que habilitam a navegação comercial. O Splash usa contingência local e o manifest preserva a identidade de instalação. O worker v5 usa pix-keno-offline-v5 e preserva o namespace de rollback pix-keno-offline-v4. Os escopos de OneSignal seguem o deployment atual. A homologação neste Preview contempla apenas a sua própria origem.
